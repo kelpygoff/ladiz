@@ -28,6 +28,7 @@ import Thumbnails from "../common/Thumbnails"
 import { ModeSelector } from "./ModeSelector"
 import { ModelSelector } from "./ModelSelector"
 import { AutoApproveDropdown } from "./AutoApproveDropdown"
+import { LadizQuotaIndicator } from "./LadizQuotaIndicator"
 import { MAX_IMAGES_PER_MESSAGE } from "./ChatView"
 import ContextMenu from "./ContextMenu"
 import { usePromptHistory } from "./hooks/usePromptHistory"
@@ -104,6 +105,7 @@ export const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 	) => {
 		const { t } = useAppTranslation()
 		const {
+			apiConfiguration,
 			filePaths,
 			openedTabs,
 			customModes,
@@ -114,6 +116,12 @@ export const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 			commands,
 			enterBehavior,
 		} = useExtensionState()
+
+		const ladizApiKey =
+			apiConfiguration?.apiProvider === "ladiz"
+				? (apiConfiguration.ladizApiKey || apiConfiguration.openAiApiKey || "").trim()
+				: ""
+		const showLadizQuota = !isEditMode && !!ladizApiKey
 
 		const [gitCommits, setGitCommits] = useState<any[]>([])
 		const [showDropdown, setShowDropdown] = useState(false)
@@ -1412,15 +1420,18 @@ export const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 								)}
 							</div>
 						</div>
-						{wrapModelToBottom && (
+						{wrapModelToBottom ? (
 							<div
-								className="flex items-center w-full pt-1 border-t border-vscode-panel-border/40"
+								className="flex flex-wrap items-center justify-between gap-2 w-full min-w-0 pt-1 border-t border-vscode-panel-border/40"
 								data-testid="wrapped-model-row">
 								<ModelSelector
 									disabled={selectApiConfigDisabled}
 									triggerClassName="min-w-0 max-w-full"
 								/>
+								{showLadizQuota && <LadizQuotaIndicator apiKey={ladizApiKey} />}
 							</div>
+						) : (
+							showLadizQuota && <LadizQuotaIndicator apiKey={ladizApiKey} standalone />
 						)}
 					</div>
 				</div>

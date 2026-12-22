@@ -7,6 +7,7 @@ import { useAppTranslation } from "@src/i18n/TranslationContext"
 import { VSCodeButtonLink } from "@src/components/common/VSCodeButtonLink"
 
 import { inputEventTransform } from "../transforms"
+import { LadizBalanceDisplay } from "./LadizBalanceDisplay"
 
 type LadizProps = {
 	apiConfiguration: ProviderSettings
@@ -16,6 +17,7 @@ type LadizProps = {
 
 export const Ladiz = ({ apiConfiguration, setApiConfigurationField }: LadizProps) => {
 	const { t } = useAppTranslation()
+	const apiKey = apiConfiguration?.ladizApiKey || apiConfiguration?.openAiApiKey || ""
 
 	const handleInputChange = useCallback(
 		<K extends keyof ProviderSettings, E>(
@@ -31,19 +33,22 @@ export const Ladiz = ({ apiConfiguration, setApiConfigurationField }: LadizProps
 	return (
 		<>
 			<VSCodeTextField
-				value={apiConfiguration?.ladizApiKey || apiConfiguration?.openAiApiKey || ""}
+				value={apiKey}
 				type="password"
 				onInput={handleInputChange("ladizApiKey")}
 				placeholder={t("settings:placeholders.apiKey")}
 				className="w-full">
-				<label className="block font-medium mb-1">Ladiz API Key</label>
+				<div className="flex justify-between items-center mb-1">
+					<label className="block font-medium">Ladiz API Key</label>
+					{apiKey && <LadizBalanceDisplay apiKey={apiKey} />}
+				</div>
 			</VSCodeTextField>
 
 			<div className="text-sm text-vscode-descriptionForeground -mt-2">
 				{t("settings:providers.apiKeyStorageNotice")}
 			</div>
 
-			{!(apiConfiguration?.ladizApiKey || apiConfiguration?.openAiApiKey) && (
+			{!apiKey && (
 				<VSCodeButtonLink href="https://ladizai.com/" appearance="secondary">
 					Dapatkan API Key di ladizai.com
 				</VSCodeButtonLink>

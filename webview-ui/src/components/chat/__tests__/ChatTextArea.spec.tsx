@@ -15,6 +15,11 @@ vi.mock("@src/utils/vscode", () => ({
 
 vi.mock("@src/components/common/CodeBlock")
 vi.mock("@src/components/common/MarkdownBlock")
+vi.mock("../LadizQuotaIndicator", () => ({
+	LadizQuotaIndicator: ({ apiKey, standalone }: { apiKey: string; standalone?: boolean }) => (
+		<div data-testid="ladiz-quota-indicator" data-api-key={apiKey} data-standalone={String(!!standalone)} />
+	),
+}))
 vi.mock("@src/utils/path-mentions", () => ({
 	convertToMentionPath: vi.fn((path, cwd) => {
 		// Simple mock implementation that mimics the real function's behavior
@@ -1333,6 +1338,116 @@ describe("ChatTextArea", () => {
 
 			expect(toolbarRow).toHaveClass("flex-wrap")
 			expect(rightControls).toHaveClass("flex-wrap", "ml-auto")
+		})
+
+		it("shows Ladiz quota indicator only for ladiz provider with non-empty trimmed key outside edit mode", () => {
+			;(useExtensionState as ReturnType<typeof vi.fn>).mockReturnValue({
+				filePaths: [],
+				openedTabs: [],
+				apiConfiguration: {
+					apiProvider: "ladiz",
+					ladizApiKey: "  sk-lad-trimmed  ",
+				},
+				taskHistory: [],
+				cwd: "/test/workspace",
+			})
+
+			const { rerender } = render(<ChatTextArea {...defaultProps} />)
+			expect(screen.getByTestId("ladiz-quota-indicator")).toHaveAttribute("data-api-key", "sk-lad-trimmed")
+
+			rerender(<ChatTextArea {...defaultProps} isEditMode={true} />)
+			expect(screen.queryByTestId("ladiz-quota-indicator")).not.toBeInTheDocument()
+			;(useExtensionState as ReturnType<typeof vi.fn>).mockReturnValue({
+				filePaths: [],
+				openedTabs: [],
+				apiConfiguration: {
+					apiProvider: "ladiz",
+					openAiApiKey: "sk-lad-legacy",
+				},
+				taskHistory: [],
+				cwd: "/test/workspace",
+			})
+			rerender(<ChatTextArea {...defaultProps} isEditMode={false} />)
+			expect(screen.getByTestId("ladiz-quota-indicator")).toHaveAttribute("data-api-key", "sk-lad-legacy")
+			;(useExtensionState as ReturnType<typeof vi.fn>).mockReturnValue({
+				filePaths: [],
+				openedTabs: [],
+				apiConfiguration: {
+					apiProvider: "ladiz",
+					ladizApiKey: "   ",
+				},
+				taskHistory: [],
+				cwd: "/test/workspace",
+			})
+			rerender(<ChatTextArea {...defaultProps} />)
+			expect(screen.queryByTestId("ladiz-quota-indicator")).not.toBeInTheDocument()
+			;(useExtensionState as ReturnType<typeof vi.fn>).mockReturnValue({
+				filePaths: [],
+				openedTabs: [],
+				apiConfiguration: {
+					apiProvider: "anthropic",
+					ladizApiKey: "sk-lad-ignored",
+				},
+				taskHistory: [],
+				cwd: "/test/workspace",
+			})
+			rerender(<ChatTextArea {...defaultProps} />)
+			expect(screen.queryByTestId("ladiz-quota-indicator")).not.toBeInTheDocument()
+		})
+
+		it("allows wrapped-model-row to wrap when Ladiz quota indicator is present on narrow sidebars", () => {
+			;(useExtensionState as ReturnType<typeof vi.fn>).mockReturnValue({
+				filePaths: [],
+				openedTabs: [],
+				apiConfiguration: {
+					apiProvider: "ladiz",
+					ladizApiKey: "sk-lad-narrow",
+				},
+				taskHistory: [],
+				cwd: "/test/workspace",
+			})
+
+			const originalResizeObserver = globalThis.ResizeObserver
+			let resizeCallback: (() => void) | undefined
+			globalThis.ResizeObserver = class {
+				constructor(cb: () => void) {
+					resizeCallback = cb
+				}
+				observe() {}
+				disconnect() {}
+			} as any
+
+			const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth")
+			const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth")
+
+			Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+				configurable: true,
+				get() {
+					return 220
+				},
+			})
+			Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+				configurable: true,
+				get() {
+					return 100
+				},
+			})
+
+			try {
+				render(<ChatTextArea {...defaultProps} />)
+				resizeCallback?.()
+				const wrappedRow = screen.getByTestId("wrapped-model-row")
+				expect(wrappedRow).toHaveClass("flex-wrap")
+				expect(screen.getByTestId("ladiz-quota-indicator")).toHaveAttribute("data-standalone", "false")
+			} finally {
+				globalThis.ResizeObserver = originalResizeObserver
+				if (originalClientWidth) {
+					Object.defineProperty(HTMLElement.prototype, "clientWidth", originalClientWidth)
+				}
+				if (originalOffsetWidth) {
+					Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth)
+				}
+			}
 		})
 	})
 })

@@ -467,7 +467,7 @@ describe("ClineProvider", () => {
 
 		// Verify Content Security Policy contains the necessary API domains
 		expect(mockWebviewView.webview.html).toContain(
-			"connect-src vscode-webview://test-csp-source https://openrouter.ai https://api.requesty.ai",
+			"connect-src vscode-webview://test-csp-source https://openrouter.ai https://api.requesty.ai https://ladizai.com",
 		)
 
 		// Extract the script-src directive section and verify required security elements
